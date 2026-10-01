@@ -1,14 +1,14 @@
 services:
   db:
     image: postgres:16
-    container_name: scanrisk_db
+    container_name: horus_back
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-scanrisk}
-      POSTGRES_USER: ${POSTGRES_USER:-scanuser}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scanpass}
+      POSTGRES_DB: ${POSTGRES_DB:-horus_back}
+      POSTGRES_USER: ${POSTGRES_USER:-horususer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-horuspass}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 volumes:
