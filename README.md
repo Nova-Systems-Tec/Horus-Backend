@@ -1,4 +1,4 @@
-# scan-risk-db
+# Horus Backend & Database
 
 Base de datos PostgreSQL del sistema de escaneo y scoring de riesgo
 (usuarios, dominios, escaneos, hallazgos, scores, pesos y modelo ML).
@@ -6,7 +6,7 @@ Base de datos PostgreSQL del sistema de escaneo y scoring de riesgo
 ## Estructura
 
 ```
-scan-risk-db/
+Horus-Backend/
 ├── db/
 │   ├── migrations/001_schema.sql     # esquema completo (tablas, enums, índices, vista)
 │   └── seeds/001_pesos_default.sql   # datos iniciales de desarrollo
