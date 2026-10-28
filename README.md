@@ -26,6 +26,19 @@ docker compose up -d          # levanta PostgreSQL
 ./scripts/migrate.sh --seed   # crea tablas + datos iniciales
 ```
 
+## Desplegar el frontend y los servicios
+
+Desde `Horus-Backend`, construye y levanta los servicios con Docker Compose:
+
+```powershell
+docker compose up --build -d
+```
+
+La interfaz web queda disponible en `http://localhost:8081` (puerto configurable
+con `FRONTEND_PORT`). Redis queda disponible localmente en el puerto `6379` por
+defecto. La imagen del frontend compila `Horus-Frontend` y sirve los archivos
+estáticos con Nginx; las rutas de la aplicación React admiten recarga directa.
+
 Sin Docker: instala PostgreSQL 14+, crea la base (`createdb scanrisk`), ajusta `.env` y ejecuta `./scripts/migrate.sh --seed`.
 
 Verificar:
