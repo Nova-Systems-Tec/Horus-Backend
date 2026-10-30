@@ -17,6 +17,7 @@ import scoring
 from auth import create_token, current_user, require_roles, verify_password
 from config import CELERY_BROKER_URL, CELERY_RESULT_BACKEND, CORS_ORIGINS, SCAN_TIMEOUT_S
 from db import connect
+from users import router as users_router
 
 app = FastAPI(title="Horus API")
 app.add_middleware(
@@ -25,6 +26,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(users_router)
 
 # Cliente Celery: solo publica la tarea; el worker vive en el Collector.
 celery = Celery("horus_api", broker=CELERY_BROKER_URL, backend=CELERY_RESULT_BACKEND)
