@@ -154,3 +154,27 @@ def update_user(user_id: int, body: UserUpdate, admin: dict = Depends(require_ro
         row = conn.execute(f"{_SELECT} WHERE id = %s", (user_id,)).fetchone()
     return _to_dict(row)
 
+
+@router.delete("/{user_id}")
+def delete_user(user_id: int, admin: dict = Depends(require_roles("admin"))):
+    if user_id == admin["id"]:
+        raise HTTPException(400, "No puedes eliminar tu propia cuenta.")
+    with connect() as conn:
+        target = conn.execute("SELECT id, username FROM usuarios WHERE id = %s", (user_id,)).fetchone()
+        if not target:
+            raise HTTPException(404, "Usuario no encontrado.")
+        # Reasigna referencias históricas al admin que ejecuta la baja para no romper FKs ni perder dominios/escaneos
+        conn.execute("UPDATE dominios SET autorizado_por = %s WHERE autorizado_por = %s", (admin["id"], user_id))
+        conn.execute("UPDATE escaneos SET activado_por = %s WHERE activado_por = %s", (admin["id"], user_id))
+        conn.execute(
+            "UPDATE configuracion_pesos SET actualizado_por = %s WHERE actualizado_por = %s",
+            (admin["id"], user_id),
+        )
+        conn.execute(
+            "UPDATE politica_retencion SET actualizado_por = %s WHERE actualizado_por = %s",
+            (admin["id"], user_id),
+        )
+        conn.execute("DELETE FROM usuarios WHERE id = %s", (user_id,))
+    return {"ok": True, "deletedId": user_id, "username": target["username"]}
+
+

@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from config import JWT_EXPIRE_HOURS, JWT_SECRET
+from db import connect
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -35,9 +36,18 @@ def current_user(creds: HTTPAuthorizationCredentials = Depends(_bearer)) -> dict
         raise HTTPException(401, "No autenticado")
     try:
         data = jwt.decode(creds.credentials, JWT_SECRET, algorithms=["HS256"])
-    except jwt.PyJWTError:
+        user_id = int(data["sub"])
+    except (jwt.PyJWTError, KeyError, ValueError):
         raise HTTPException(401, "Token inválido o expirado")
-    return {"id": int(data["sub"]), "username": data["username"], "role": data["role"]}
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT id, username, rol::text AS rol FROM usuarios WHERE id = %s",
+            (user_id,),
+        ).fetchone()
+    if not row:
+        raise HTTPException(401, "El usuario ya no existe en la base de datos")
+    role = "user" if row["rol"] == "analista" else row["rol"]
+    return {"id": row["id"], "username": row["username"], "role": role}
 
 
 def require_roles(*roles: str):
