@@ -30,6 +30,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  migrate:
+    image: postgres:16
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-horususer}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-horuspass}
+      PGDATABASE: ${POSTGRES_DB:-horus_back}
+    volumes:
+      - ./db/migrations:/migrations:ro
+      - ./db/seeds:/seeds:ro
+      - ./scripts/migrate-docker.sh:/scripts/migrate-docker.sh:ro
+    entrypoint: ["sh", "/scripts/migrate-docker.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
   api:
     build:
       context: .
@@ -47,8 +63,8 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       JWT_SECRET: ${JWT_SECRET:-dev-only-cambiar-en-produccion}
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     healthcheck:

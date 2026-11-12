@@ -1,8 +1,7 @@
--- Datos iniciales (solo desarrollo). No incluye contraseñas reales.
+-- Datos iniciales (solo desarrollo). El admin placeholder se crea en la
+-- migración 005_admin_placeholder.sql y debe recibir su contraseña con setup_admin.py.
 BEGIN;
 
--- Crea el usuario admin o restablece su contraseña con bcrypt usando:
---   python api/setup_admin.py
 -- Pesos globales por defecto (25% x 4 categorías), si el admin ya existe.
 INSERT INTO configuracion_pesos (dominio_id, categoria, peso, actualizado_por)
 SELECT NULL, c, 25, admin.id
