@@ -30,6 +30,42 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  migrate:
+    image: postgres:16
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-horususer}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-horuspass}
+      PGDATABASE: ${POSTGRES_DB:-horus_back}
+    volumes:
+      - ./db/migrations:/migrations:ro
+      - ./db/seeds:/seeds:ro
+      - ./scripts/migrate-docker.sh:/scripts/migrate-docker.sh:ro
+    entrypoint: ["sh", "/scripts/migrate-docker.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+  collector:
+    build:
+      context: ../Horus-Collector
+      dockerfile: Dockerfile
+    container_name: horus_collector
+    restart: unless-stopped
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      # Opcional: sin key, el módulo de brechas queda como "no disponible"
+      HIBP_API_KEY: ${HIBP_API_KEY:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A celery_app:celery_app inspect ping -d celery@$$HOSTNAME"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
   api:
     build:
       context: .
@@ -47,8 +83,8 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
       JWT_SECRET: ${JWT_SECRET:-dev-only-cambiar-en-produccion}
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
     healthcheck:
