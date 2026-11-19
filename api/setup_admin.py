@@ -1,4 +1,4 @@
-"""Crea la cuenta admin localmente o restablece su contraseña de forma segura."""
+"""Establece la contraseña de la cuenta admin creada por las migraciones."""
 
 from getpass import getpass
 from typing import cast
@@ -29,26 +29,17 @@ def main() -> None:
                 "SELECT id, rol::text AS rol FROM usuarios WHERE lower(username) = 'admin'"
             ).fetchone(),
         )
-        if existing:
-            if existing["rol"] != "admin":
-                raise SystemExit("La cuenta admin existe, pero no tiene el rol admin.")
-            admin_id = existing["id"]
-            conn.execute(
-                "UPDATE usuarios SET password_hash = %s WHERE id = %s",
-                (hash_password(password), admin_id),
+        if existing is None:
+            raise SystemExit(
+                "No existe la cuenta admin. Aplica las migraciones antes de ejecutar este script."
             )
-        else:
-            inserted = cast(
-                DictRow | None,
-                conn.execute(
-                    "INSERT INTO usuarios (username, password_hash, rol) "
-                    "VALUES ('admin', %s, 'admin') RETURNING id",
-                    (hash_password(password),),
-                ).fetchone(),
-            )
-            if inserted is None:
-                raise RuntimeError("No se pudo crear la cuenta admin.")
-            admin_id = inserted["id"]
+        if existing["rol"] != "admin":
+            raise SystemExit("La cuenta admin existe, pero no tiene el rol admin.")
+        admin_id = existing["id"]
+        conn.execute(
+            "UPDATE usuarios SET password_hash = %s WHERE id = %s",
+            (hash_password(password), admin_id),
+        )
 
         conn.execute(
             "INSERT INTO configuracion_pesos "
