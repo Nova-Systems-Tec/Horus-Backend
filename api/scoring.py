@@ -20,8 +20,14 @@ def criticidad_to_label(value) -> str:
 
 
 def risk_level(score: float) -> str:
-    """Umbrales idénticos a riskFromScore() del frontend."""
-    return "alto" if score >= 60 else "medio" if score >= 30 else "bajo"
+    """Umbrales idénticos a RISK_THRESHOLDS del frontend (mockData.ts)."""
+    if score >= 80:
+        return "crítico"
+    if score >= 60:
+        return "alto"
+    if score >= 30:
+        return "medio"
+    return "bajo"
 
 
 def category_scores(findings: list[dict]) -> dict[str, float]:
