@@ -28,7 +28,7 @@ from db import connect
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"  # disponible en el plan gratuito/Developer de Groq
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_FINDINGS_PER_DOMAIN = 25
 MAX_DOMAINS = 30
@@ -218,17 +218,20 @@ def _call_groq(data: dict) -> tuple[str, str]:
         raise LlmUnavailable("GROQ_API_KEY no está configurada")
     model = os.getenv("GROQ_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
     datos = json.dumps(data, ensure_ascii=False).replace("</datos>", "<\\/datos>")
-    body = json.dumps(
-        {
-            "model": model,
-            "temperature": 0.3,
-            "max_tokens": 1600,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"Redacta el reporte de {data['alcance']}.\n<datos>\n{datos}\n</datos>"},
-            ],
-        }
-    ).encode()
+    payload_in = {
+        "model": model,
+        "temperature": 0.3,
+        # Los modelos gpt-oss razonan antes de responder y ese razonamiento cuenta
+        # contra el límite: se pide poco razonamiento y se deja margen.
+        "max_tokens": 4000 if "gpt-oss" in model else 1600,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Redacta el reporte de {data['alcance']}.\n<datos>\n{datos}\n</datos>"},
+        ],
+    }
+    if "gpt-oss" in model:
+        payload_in["reasoning_effort"] = "low"
+    body = json.dumps(payload_in).encode()
     req = urllib.request.Request(
         os.getenv("GROQ_API_URL", GROQ_URL),
         data=body,
@@ -243,6 +246,11 @@ def _call_groq(data: dict) -> tuple[str, str]:
             payload = json.load(resp)
         text = payload["choices"][0]["message"]["content"].strip()
     except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise LlmUnavailable(
+                f"Groq respondió 404: el modelo '{model}' no existe o no está disponible para esta clave; "
+                "cambia GROQ_MODEL (por ejemplo openai/gpt-oss-120b)"
+            ) from exc
         raise LlmUnavailable(f"Groq respondió {exc.code}") from exc
     except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError) as exc:
         raise LlmUnavailable("no se pudo contactar a Groq") from exc
